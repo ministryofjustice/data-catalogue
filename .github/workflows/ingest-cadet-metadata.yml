@@ -69,13 +69,17 @@ jobs:
           role-duration-seconds: 14400
           aws-region: ${{ inputs.ECR_REGION }}
 
-      - name: Check cadet manifest and catalog exist
-        run: |
-          aws s3 ls ${{ inputs.S3_TARGET_LOCATION }}/manifest.json
-          aws s3 ls ${{ inputs.S3_TARGET_LOCATION }}/catalog.json
+      # Pin the recipe to an immutable run_time= export rather than latest/, which
+      # CaDeT empties on every export and sometimes leaves without a catalog.json.
+      # Sets CADET_TARGET_LOCATION for the following steps.
+      - name: Resolve cadet manifest and catalog
+        run: >-
+          uv run python ingestion/resolve_cadet_artefacts.py
+          --latest-location "${{ inputs.S3_TARGET_LOCATION }}"
+          --recipe "${{ inputs.CADET_INGESTION_RECIPE_PATH }}"
       - name: Inject S3 location to cadet databases
         env:
-          S3_TARGET_LOCATION: ${{ inputs.S3_TARGET_LOCATION }}
+          S3_TARGET_LOCATION: ${{ env.CADET_TARGET_LOCATION }}
         run: |
           mkdir -p ingestion/processed
           envsubst < ingestion/create_cadet_databases.yaml > ingestion/processed/create_cadet_databases.yaml
