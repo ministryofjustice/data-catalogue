@@ -615,7 +615,7 @@ global:
 
           # Restrict which fields free-text search matches against.
           # `replace` cannot be combined with `add`/`remove`.
-            # Note: exact/prefix match queries (exactMatchQuery/prefixMatchQuery) ignore this
+          # Note: exact/prefix match queries (exactMatchQuery/prefixMatchQuery) ignore this
           # and still search all fields.
           fieldConfigurations:
             # GMS applies the label named by ELASTICSEARCH_QUERY_SEARCH_FIELD_CONFIG_DEFAULT,
