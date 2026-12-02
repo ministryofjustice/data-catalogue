@@ -131,8 +131,9 @@ datahub-frontend:
         SecRule ARGS:json.urn "@contains nomis_internet" "id:1009,phase:2,t:lowercase,nolog,pass,ctl:ruleRemoveById=933150"
         SecRule REQUEST_COOKIES:REDIRECT_URL "@contains mkdir" "id:1010,phase:2,t:lowercase,nolog,pass,ctl:ruleRemoveById=933150"
         SecRule REQUEST_URI "@beginsWith /api/gms/openapi/v3/entity/dataset/batchGet" "id:1011,phase:1,t:none,nolog,pass,ctl:ruleRemoveById=930120,ctl:ruleRemoveById=930130,ctl:ruleRemoveById=933150"
-        # CaDeT ingestion reads aspects of nomis.password_reset_histories; "password" in the URL trips a CRS rule (ID unknown).
-        # Anchored to that one URL so the exception can't be triggered by adding the table name to other requests. Matches are still logged.
+        # CaDeT ingestion reads aspects of nomis.password_reset_histories, and the word password in the URL trips a CRS rule (ID unknown).
+        # Anchored to that one URL so the exception cannot be triggered by adding the table name to other requests. Matches are still logged.
+        # NB: this snippet is wrapped in single quotes in the nginx config, so never use a single quote (apostrophe) anywhere in it.
         SecRule REQUEST_URI "@rx ^/api/gms/aspects/urn%3Ali%3Adataset%3A%28urn%3Ali%3AdataPlatform%3Aathena%2Cathena_cadet\.awsdatacatalog\.nomis\.password_reset_histories%2CPROD%29\?aspect=[A-Za-z]+&version=[0-9]+$" "id:1012,phase:1,t:none,nolog,pass,ctl:ruleEngine=DetectionOnly"
         SecDefaultAction "phase:2,pass,log,tag:github_team=data-catalogue"
         SecDefaultAction "phase:4,pass,log,tag:github_team=data-catalogue"
