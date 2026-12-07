@@ -54,13 +54,13 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
       - name: Install UV & Python
         id: setup-uv
-        uses: astral-sh/setup-uv@68559e99cc807c1eb7e9238fd43a15bba460eec2 # v10.3.3
+        uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
         with:
           version: ${{ vars.UV_VERSION }}
           python-version: ${{ vars.PYTHON_VERSION }}
       - name: Install Project Dependencies
         run: uv sync --locked 
-      - uses: aws-actions/configure-aws-credentials@e1253824e5c10ff9df46874f81ed3ec929e19cfd #v6.3.0
+      - uses: aws-actions/configure-aws-credentials@45666896f5d8e0f10ae255413f3a4cdd03bdc8f5 #v6.3.1
         with:
           role-to-assume: ${{ secrets.CADET_METADATA_ROLE_TO_ASSUME }}
           # Capped at the role's MaxSessionDuration (4h). Only the start of the run uses AWS
@@ -69,13 +69,17 @@ jobs:
           role-duration-seconds: 14400
           aws-region: ${{ inputs.ECR_REGION }}
 
-      - name: Check cadet manifest and catalog exist
-        run: |
-          aws s3 ls ${{ inputs.S3_TARGET_LOCATION }}/manifest.json
-          aws s3 ls ${{ inputs.S3_TARGET_LOCATION }}/catalog.json
+      # Pin the recipe to an immutable run_time= export rather than latest/, which
+      # CaDeT empties on every export and sometimes leaves without a catalog.json.
+      # Sets CADET_TARGET_LOCATION for the following steps.
+      - name: Resolve cadet manifest and catalog
+        run: >-
+          uv run python ingestion/resolve_cadet_artefacts.py
+          --latest-location "${{ inputs.S3_TARGET_LOCATION }}"
+          --recipe "${{ inputs.CADET_INGESTION_RECIPE_PATH }}"
       - name: Inject S3 location to cadet databases
         env:
-          S3_TARGET_LOCATION: ${{ inputs.S3_TARGET_LOCATION }}
+          S3_TARGET_LOCATION: ${{ env.CADET_TARGET_LOCATION }}
         run: |
           mkdir -p ingestion/processed
           envsubst < ingestion/create_cadet_databases.yaml > ingestion/processed/create_cadet_databases.yaml
@@ -134,7 +138,7 @@ jobs:
           echo "source_failure_count=$SOURCE_FAILURE_COUNT" >> $GITHUB_ENV
 
       - name: Notify on unexpected ingestion failures
-        uses: slackapi/slack-github-action@dcb1066f776dd043e64d0e8ba94ca15cc7e1875d #v4.0.0
+        uses: slackapi/slack-github-action@0bc3581177d9a0f8d555e07689384b376528e8fa #v4.1.0
         if: env.sink_failure_count > 9
         with:
           webhook: ${{ secrets.SLACK_ALERT_WEBHOOK }}
@@ -145,7 +149,7 @@ jobs:
             }
 
       - name: Notify on unexpected ingestion failures
-        uses: slackapi/slack-github-action@dcb1066f776dd043e64d0e8ba94ca15cc7e1875d #v4.0.0
+        uses: slackapi/slack-github-action@0bc3581177d9a0f8d555e07689384b376528e8fa #v4.1.0
         if: env.source_failure_count > 1
         with:
           webhook: ${{ secrets.SLACK_ALERT_WEBHOOK }}
@@ -156,7 +160,7 @@ jobs:
             }
 
       - name: Notify on ingestion not producing output.json or an unhandled failure
-        uses: slackapi/slack-github-action@dcb1066f776dd043e64d0e8ba94ca15cc7e1875d #v4.0.0
+        uses: slackapi/slack-github-action@0bc3581177d9a0f8d555e07689384b376528e8fa #v4.1.0
         if: failure()
         with:
           webhook: ${{ secrets.SLACK_ALERT_WEBHOOK }}

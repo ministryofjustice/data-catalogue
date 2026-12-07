@@ -20,6 +20,10 @@ def get_cadet_run_result_paths(bucket_name="mojap-derived-tables", days=1):
     """
     Find all keys in an S3 bucket that have a 'run_results.json' file.
     for last given amount of days
+
+    Copies under `latest/` are skipped: CaDeT empties and rewrites those folders on
+    every export, so they can disappear while ingestion is running. Each run also
+    writes an identical copy to its own `run_time=` folder, which is never rewritten.
     """
     s3_client = boto3.client("s3")
     keys_with_run_results = []
@@ -37,6 +41,7 @@ def get_cadet_run_result_paths(bucket_name="mojap-derived-tables", days=1):
                 if (
                     key.endswith("run_results.json")
                     and "deploy-docs" not in key
+                    and "/latest/" not in key
                     and last_modified >= date_to_return
                 ):
                     keys_with_run_results.append(
