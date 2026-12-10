@@ -1058,7 +1058,7 @@ global:
           value: ""
 
   datahub:
-    version: v1.6.0
+    version: v1.7.0.1
     gms:
       port: "8080"
       nodePort: "30001"
@@ -1097,7 +1097,7 @@ global:
 
     managed_ingestion:
       enabled: true
-      defaultCliVersion: "1.0.0"
+      defaultCliVersion: "1.7.0.9"
 
     metadata_service_authentication:
       enabled: true
